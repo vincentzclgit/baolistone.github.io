@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户项目费用管理系统</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; min-height: 100vh; }
+        
+        /* 登录页面 */
+        .login-page { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%); }
+        .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.2); width: 100%; max-width: 400px; }
+        .login-box h2 { text-align: center; color: #1890ff; margin-bottom: 30px; font-size: 24px; font-weight: 600; }
+        .login-form .form-group { margin-bottom: 20px; }
+        .login-form label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
+        .login-form input { width: 100%; padding: 12px 16px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; transition: all 0.3s; }
+        .login-form input:focus { outline: none; border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.1); }
+        .btn-login { width: 100%; padding: 14px; background: #1890ff; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-login:hover { background: #40a9ff; }
+        
+        /* 顶部导航 */
+        .top-nav { background: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .top-nav h1 { font-size: 20px; color: #333; font-weight: 600; }
+        .nav-right { display: flex; align-items: center; gap: 16px; }
+        .user-menu { position: relative; }
+        .user-btn { padding: 8px 16px; background: #f5f5f5; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .user-menu-dropdown { display: none; position: absolute; top: 100%; right: 0; background: white; border: 1px solid #e8e8e8; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); min-width: 150px; z-index: 1000; }
+        .user-menu-dropdown.show { display: block; }
+        .user-menu-dropdown button { width: 100%; padding: 12px 16px; background: none; border: none; text-align: left; cursor: pointer; font-size: 14px; }
+        .user-menu-dropdown button:hover { background: #f5f5f5; }
+        .user-menu-dropdown .divider { height: 1px; background: #e8e8e8; margin: 4px 0; }
+        .nav-btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; }
+        .nav-btn-primary { background: #1890ff; color: white; }
+        .nav-btn-primary:hover { background: #40a9ff; }
+        
+        /* 容器 */
+        .container { max-width: 1400px; margin: 24px auto; padding: 0 24px; }
+        
+        /* 卡片 */
+        .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card-title { font-size: 18px; color: #333; font-weight: 600; }
+        
+        /* 表单 */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { margin-bottom: 8px; color: #555; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea { padding: 10px 14px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; transition: all 0.3s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.1); }
+        .permission-group { margin-top: 16px; padding: 16px; background: #f6f8fa; border-radius: 8px; }
+        .permission-group h4 { margin-bottom: 12px; color: #333; font-size: 14px; }
+        .permission-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .permission-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+        .permission-item label { cursor: pointer; font-size: 14px; color: #555; }
+        .permission-hint { font-size: 12px; color: #999; margin-left: 24px; margin-top: -4px; margin-bottom: 8px; }
+        
+        /* 按钮 */
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: #1890ff; color: white; }
+        .btn-primary:hover { background: #40a9ff; }
+        .btn-success { background: #52c41a; color: white; }
+        .btn-success:hover { background: #73d13d; }
+        .btn-danger { background: #ff4d4f; color: white; }
+        .btn-danger:hover { background: #ff7875; }
+        .btn-secondary { background: #f5f5f5; color: #666; }
+        .btn-secondary:hover { background: #e8e8e8; }
+        .btn-sm { padding: 6px 12px; font-size: 13px; }
+        
+        /* 搜索栏 */
+        .search-bar { display: flex; gap: 12px; margin-bottom: 24px; }
+        .search-bar input { flex: 1; max-width: 400px; padding: 10px 14px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; }
+        
+        /* 表格 */
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e8e8e8; }
+        .data-table th { background: #fafafa; color: #333; font-weight: 600; font-size: 14px; }
+        .data-table tr:hover { background: #fafafa; }
+        
+        /* 区域卡片 */
+        .area-card { background: #fafafa; border: 1px solid #e8e8e8; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .area-title { font-size: 16px; color: #333; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .area-actions { display: flex; gap: 8px; }
+        .area-subtotal { margin-top: 16px; padding-top: 16px; border-top: 2px solid #e8e8e8; text-align: right; }
+        .area-subtotal-label { color: #666; font-size: 14px; margin-right: 16px; }
+        .area-subtotal-value { color: #1890ff; font-size: 18px; font-weight: 600; }
+        .add-area-btn-container { margin-top: 16px; text-align: center; }
+        .material-area { margin-top: 12px; padding: 8px 16px; background: #e6f7ff; border-radius: 4px; text-align: right; font-size: 14px; color: #1890ff; font-weight: 500; }
+        
+        /* 项目总计 */
+        .project-total { background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%); color: white; padding: 20px 24px; border-radius: 8px; text-align: right; margin-top: 24px; }
+        .project-total-label { font-size: 16px; margin-right: 16px; }
+        .project-total-value { font-size: 28px; font-weight: 700; }
+        
+        /* 模态框 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.45); z-index: 2000; justify-content: center; align-items: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 12px; width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+        .modal-title { font-size: 18px; color: #333; font-weight: 600; }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #999; }
+        .modal-body { padding: 24px; }
+        .modal-footer { padding: 16px 24px; border-top: 1px solid #e8e8e8; text-align: right; display: flex; gap: 12px; justify-content: flex-end; }
+        
+        /* 通知 */
+        .notification { position: fixed; top: 20px; right: 20px; padding: 14px 28px; background: #52c41a; color: white; border-radius: 8px; transform: translateX(400px); transition: transform 0.3s; z-index: 3000; box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-weight: 500; }
+        .notification.show { transform: translateX(0); }
+        .notification.error { background: #ff4d4f; }
+        
+        /* 标签 */
+        .unit-tag { display: inline-block; padding: 2px 8px; background: #e6f7ff; color: #1890ff; border-radius: 4px; font-size: 12px; font-weight: 500; min-width: 40px; text-align: center; }
+        .category-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; min-width: 40px; text-align: center; }
+        .category-tag.材料 { background: #e6f7ff; color: #1890ff; }
+        .category-tag.工艺 { background: #f6ffed; color: #52c41a; }
+        
+        /* 空状态 */
+        .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+        .empty-state i { font-size: 64px; margin-bottom: 16px; display: block; }
+        .empty-state p { font-size: 16px; margin-bottom: 24px; }
+        
+        /* 角色标签 */
+        .role-tag { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .role-admin { background: #e6f7ff; color: #1890ff; }
+        .role-user { background: #f6ffed; color: #52c41a; }
+        
+        /* 权限标签 */
+        .permission-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+        .perm-tag { display: inline-block; padding: 2px 8px; background: #e6f7ff; color: #1890ff; border-radius: 4px; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div class="login-page" id="loginPage">
+        <div class="login-box">
+            <h2>📋 项目费用管理系统</h2>
+            <form class="login-form" id="loginForm">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="loginUsername" required placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" required placeholder="请输入密码">
+                </div>
+                <button type="submit" class="btn-login">登 录</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div id="mainApp" style="display:none;">
+        <!-- 顶部导航 -->
+        <div class="top-nav">
+            <h1>📋 客户项目费用管理系统</h1>
+            <div class="nav-right">
+                <button class="btn btn-primary" onclick="showProjectModal()" id="newProjectBtn">➕ 新建项目</button>
+                <div class="user-menu">
+                    <button class="user-btn" onclick="toggleUserMenu()">
+                        👤 <span id="currentUserName">管理员</span>
+                        <span class="role-tag" id="currentUserRole">管理员</span>
+                    </button>
+                    <div class="user-menu-dropdown" id="userMenu">
+                        <button onclick="showChangePasswordModal()" id="changePasswordMenuItem">🔑 修改密码</button>
+                        <button onclick="showUserManagement()" id="userManagementMenuItem">⚙️ 用户管理</button>
+                        <div class="divider"></div>
+                        <button onclick="logout()">退出登录</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主容器 -->
+        <div class="container">
+            <!-- 项目列表卡片 -->
+            <div class="card" id="projectListCard">
+                <div class="card-header">
+                    <h3 class="card-title" id="projectListTitle">📁 项目列表</h3>
+                </div>
+                <div class="search-bar">
+                    <input type="text" id="projectSearch" placeholder="🔍 搜索项目名称或客户姓名..." onkeyup="if(event.key==='Enter') searchProjects()">
+                    <button class="btn btn-primary" onclick="searchProjects()">搜索</button>
+                    <button class="btn btn-secondary" onclick="clearSearch()">清空</button>
+                    <button class="btn btn-success" onclick="exportAllProjects()" id="exportAllBtn" style="display:none;">📊 导出全部</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>项目名称</th>
+                            <th>客户姓名</th>
+                            <th>客户电话</th>
+                            <th>创建人</th>
+                            <th>区域数</th>
+                            <th>总金额</th>
+                            <th>创建日期</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projectTableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display:none;">
+                    <i>📁</i>
+                    <p>暂无项目数据</p>
+                    <button class="btn btn-primary" onclick="showProjectModal()">➕ 新建项目</button>
+                </div>
+            </div>
+
+            <!-- 项目详情卡片 -->
+            <div class="card" id="projectDetailCard" style="display:none;">
+                <div class="card-header">
+                    <h3 class="card-title" id="projectDetailTitle">📋 项目详情</h3>
+                    <div style="display:flex;gap:12px;">
+                        <button class="btn btn-secondary" onclick="backToList()">← 返回列表</button>
+                        <button class="btn btn-primary" onclick="saveProject()">💾 保存</button>
+                        <button class="btn btn-success" onclick="exportProject()">📊 导出</button>
+                        <button class="btn btn-secondary" onclick="printProject()">🖨️ 打印/PDF</button>
+                    </div>
+                </div>
+                
+                <!-- 基本信息 -->
+                <h4 style="margin-bottom:16px;color:#333;">基本信息</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>项目名称 <span style="color:#ff4d4f;">*</span></label>
+                        <input type="text" id="projectName" placeholder="请输入项目名称">
+                    </div>
+                    <div class="form-group">
+                        <label>客户姓名 <span style="color:#ff4d4f;">*</span></label>
+                        <input type="text" id="customerName" placeholder="请输入客户姓名">
+                    </div>
+                    <div class="form-group">
+                        <label>客户电话</label>
+                        <input type="text" id="customerPhone" placeholder="请输入客户电话">
+                    </div>
+                    <div class="form-group">
+                        <label>项目地址</label>
+                        <input type="text" id="address" placeholder="请输入项目地址">
+                    </div>
+                    <div class="form-group">
+                        <label>销售人员</label>
+                        <input type="text" id="sales" placeholder="请输入销售人员">
+                    </div>
+                    <div class="form-group">
+                        <label>设计师</label>
+                        <input type="text" id="designer" placeholder="请输入设计师">
+                    </div>
+                    <div class="form-group">
+                        <label>安装老师</label>
+                        <input type="text" id="installer" placeholder="请输入安装老师">
+                    </div>
+                    <div class="form-group">
+                        <label>创建日期</label>
+                        <input type="date" id="createDate">
+                    </div>
+                </div>
+
+                <!-- 备注 -->
+                <h4 style="margin:24px 0 16px;color:#333;">备注</h4>
+                <div class="form-group">
+                    <textarea id="projectRemark" placeholder="请输入项目备注信息..." rows="4" style="padding:12px 14px; border:1px solid #d9d9d9; border-radius:6px; font-size:14px; resize:vertical;"></textarea>
+                </div>
+
+                <!-- 项目照片 -->
+                <h4 style="margin:24px 0 16px;color:#333;">项目照片</h4>
+                <div style="margin-bottom:16px;">
+                    <button class="btn btn-success" onclick="showUploadPhotoModal()">📷 上传照片</button>
+                    <span style="margin-left:12px; color:#999; font-size:13px;">支持 JPG、PNG 格式，单张最大 5MB，超过 1MB 自动压缩</span>
+                </div>
+                <div class="photo-grid" id="photoGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:16px;"></div>
+
+                <!-- 区域管理 -->
+                <h4 style="margin:24px 0 16px;color:#333;">区域管理</h4>
+                <div id="areasContainer"></div>
+                <div style="text-align:center;margin-top:20px;">
+                    <button class="btn btn-success" onclick="addArea()">➕ 添加区域</button>
+                </div>
+
+                <!-- 项目总计 -->
+                <div class="project-total">
+                    <span class="project-total-label">项目总计：</span>
+                    <span class="project-total-value" id="projectTotal">¥0.00</span>
+                </div>
+            </div>
+
+            <!-- 用户管理卡片 -->
+            <div class="card" id="userManagementCard" style="display:none;">
+                <div class="card-header">
+                    <h3 class="card-title">⚙️ 系统管理</h3>
+                    <div>
+                        <button class="btn btn-secondary" onclick="uploadLogo()" style="margin-right: 10px;">🖼️ 设置 Logo</button>
+                        <button class="btn btn-primary" onclick="showAddUserModal()">➕ 添加用户</button>
+                    </div>
+                </div>
+                <div id="logoDisplay" style="margin-bottom: 20px; padding: 15px; background: #f5f5f5; border-radius: 8px; display: none;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <strong>🖼️ 当前 Logo：</strong>
+                            <img id="currentLogoImg" src="" alt="Logo" style="max-height: 50px; margin-left: 10px; vertical-align: middle; border: 1px solid #ddd; padding: 5px; background: white; border-radius: 4px;">
+                        </div>
+                        <button class="btn btn-danger btn-sm" onclick="removeLogo()">🗑️ 删除 Logo</button>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>用户名</th>
+                            <th>角色</th>
+                            <th>权限</th>
+                            <th>创建日期</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建/编辑项目弹窗 -->
+    <div class="modal" id="projectModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="projectModalTitle">➕ 新建项目</h3>
+                <button class="modal-close" onclick="closeModal('projectModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>项目名称 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="text" id="modalProjectName" placeholder="请输入项目名称">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>客户姓名 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="text" id="modalCustomerName" placeholder="请输入客户姓名">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>客户电话</label>
+                    <input type="text" id="modalCustomerPhone" placeholder="请输入客户电话">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>项目地址</label>
+                    <input type="text" id="modalAddress" placeholder="请输入项目地址">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>销售人员</label>
+                    <input type="text" id="modalSales" placeholder="请输入销售人员">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>设计师</label>
+                    <input type="text" id="modalDesigner" placeholder="请输入设计师">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>安装老师</label>
+                    <input type="text" id="modalInstaller" placeholder="请输入安装老师">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('projectModal')">取消</button>
+                <button class="btn btn-primary" onclick="handleProjectSubmit()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑区域弹窗 -->
+    <div class="modal" id="areaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="areaModalTitle">🏠 添加区域</h3>
+                <button class="modal-close" onclick="closeModal('areaModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>区域名称 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="text" id="modalAreaName" placeholder="如：客厅、卧室、厨房、卫生间">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('areaModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveArea()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑收费项目弹窗 -->
+    <div class="modal" id="itemModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="itemModalTitle">📝 添加收费项目</h3>
+                <button class="modal-close" onclick="closeModal('itemModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalAreaId">
+                <input type="hidden" id="modalItemId">
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>项目名称 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="text" id="modalItemName" placeholder="如：墙面乳胶漆、吊顶、地板">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>类目 <span style="color:#ff4d4f;">*</span></label>
+                    <select id="modalCategory">
+                        <option value="材料">材料</option>
+                        <option value="工艺">工艺</option>
+                    </select>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>数量 <span style="color:#ff4d4f;">*</span></label>
+                        <input type="number" id="modalQuantity" placeholder="0" step="0.01" oninput="calcModalAmount()">
+                    </div>
+                    <div class="form-group">
+                        <label>单位 <span style="color:#ff4d4f;">*</span></label>
+                        <select id="modalUnit">
+                            <option value="㎡">㎡（平方米）</option>
+                            <option value="米">米</option>
+                            <option value="个">个</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>单价 <span style="color:#ff4d4f;">*</span></label>
+                        <input type="number" id="modalPrice" placeholder="0" step="0.01" oninput="calcModalAmount()">
+                    </div>
+                </div>
+                <div style="margin-top:20px;padding:16px;background:#f6f8fa;border-radius:8px;text-align:right;">
+                    <span style="color:#666;">预计金额：</span>
+                    <span style="color:#1890ff;font-size:20px;font-weight:600;" id="modalAmount">¥0.00</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('itemModal')">取消</button>
+                <button class="btn btn-danger" onclick="deleteItem()" id="deleteItemBtn" style="display:none;">🗑️ 删除</button>
+                <button class="btn btn-primary" onclick="saveItem()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加用户弹窗 -->
+    <div class="modal" id="addUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">👤 添加用户</h3>
+                <button class="modal-close" onclick="closeModal('addUserModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>用户名 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="text" id="newUsername" placeholder="请输入用户名">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>密码 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="password" id="newPassword" placeholder="请输入密码（至少 6 位）">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>角色 <span style="color:#ff4d4f;">*</span></label>
+                    <select id="newUserRole" onchange="togglePermissionOptions()">
+                        <option value="user">普通用户</option>
+                        <option value="admin">管理员</option>
+                    </select>
+                </div>
+                <div class="permission-group" id="userPermissionOptions">
+                    <h4>🔐 权限设置</h4>
+                    <div class="permission-item">
+                        <input type="checkbox" id="permViewAll">
+                        <label for="permViewAll">允许查看所有项目</label>
+                    </div>
+                    <div class="permission-hint">勾选后可以查看系统中所有用户创建的项目</div>
+                    <div class="permission-item">
+                        <input type="checkbox" id="permSearchAll">
+                        <label for="permSearchAll">允许搜索所有项目</label>
+                    </div>
+                    <div class="permission-hint">勾选后可以搜索系统中所有用户创建的项目</div>
+                    <div class="permission-item">
+                        <input type="checkbox" id="permExport">
+                        <label for="permExport">允许导出项目</label>
+                    </div>
+                    <div class="permission-hint">勾选后可以导出项目 Excel 文件</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addUserModal')">取消</button>
+                <button class="btn btn-primary" onclick="createUser()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑权限弹窗 -->
+    <div class="modal" id="editPermissionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">⚙️ 用户权限设置</h3>
+                <button class="modal-close" onclick="closeModal('editPermissionModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editPermissionUserId">
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>用户名</label>
+                    <input type="text" id="editPermissionUsername" readonly style="background:#f5f5f5;">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>角色</label>
+                    <input type="text" id="editPermissionRole" readonly style="background:#f5f5f5;">
+                </div>
+                <div class="permission-group">
+                    <h4>🔐 权限设置</h4>
+                    <div class="permission-item">
+                        <input type="checkbox" id="editPermViewAll">
+                        <label for="editPermViewAll">允许查看所有项目</label>
+                    </div>
+                    <div class="permission-hint">勾选后可以查看系统中所有用户创建的项目</div>
+                    <div class="permission-item">
+                        <input type="checkbox" id="editPermSearchAll">
+                        <label for="editPermSearchAll">允许搜索所有项目</label>
+                    </div>
+                    <div class="permission-hint">勾选后可以搜索系统中所有用户创建的项目</div>
+                    <div class="permission-item">
+                        <input type="checkbox" id="editPermExport">
+                        <label for="editPermExport">允许导出项目</label>
+                    </div>
+                    <div class="permission-hint">勾选后可以导出项目 Excel 文件</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('editPermissionModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveUserPermissions()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 上传照片弹窗 -->
+    <div class="modal" id="uploadPhotoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">📷 上传照片</h3>
+                <button class="modal-close" onclick="closeModal('uploadPhotoModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>选择照片 <span style="color:#ff4d4f;">*</span></label>
+                    <div style="border:2px dashed #d9d9d9; border-radius:8px; padding:40px; text-align:center; cursor:pointer; transition:all 0.3s;" id="photoDropZone" onclick="document.getElementById('photoFileInput').click()">
+                        <div style="font-size:48px; color:#1890ff; margin-bottom:16px;">📁</div>
+                        <div style="font-size:16px; color:#333; margin-bottom:8px;">点击或拖拽文件到此处</div>
+                        <div style="font-size:13px; color:#999;">支持格式：JPG, PNG, GIF &nbsp;&nbsp; 最大大小：5MB/张</div>
+                        <input type="file" id="photoFileInput" accept="image/*" style="display:none;" onchange="handlePhotoSelect(event)">
+                    </div>
+                </div>
+                <div class="form-group" id="photoPreviewGroup" style="display:none; margin-bottom:16px;">
+                    <label>预览</label>
+                    <div style="margin-top:8px;">
+                        <img id="photoPreview" src="" style="max-width:100%; max-height:300px; border-radius:8px;">
+                    </div>
+                    <div id="photoFileInfo" style="margin-top:8px; font-size:13px; color:#999;"></div>
+                </div>
+                <div class="form-group">
+                    <label>照片说明</label>
+                    <input type="text" id="photoDescription" placeholder="可选，如：客户聊天截图、设计参考图">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('uploadPhotoModal')">取消</button>
+                <button class="btn btn-primary" onclick="uploadPhoto()">上传</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看照片弹窗 -->
+    <div class="modal" id="viewPhotoModal">
+        <div class="modal-content" style="max-width:900px;">
+            <div class="modal-header">
+                <h3 class="modal-title">📷 查看照片</h3>
+                <button class="modal-close" onclick="closeModal('viewPhotoModal')">×</button>
+            </div>
+            <div class="modal-body" style="padding:40px;">
+                <img id="viewPhotoImage" src="" style="max-width:100%; max-height:70vh; display:block; margin:0 auto;">
+                <div style="margin-top:20px; padding:16px; background:#f6f8fa; border-radius:8px;">
+                    <div style="font-size:14px; color:#666; margin-bottom:8px;">
+                        <strong>上传时间：</strong><span id="viewPhotoDate"></span>
+                    </div>
+                    <div style="font-size:14px; color:#666;" id="viewPhotoDescGroup">
+                        <strong>照片说明：</strong><span id="viewPhotoDesc"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="downloadPhoto()">⬇️ 下载</button>
+                <button class="btn btn-danger" onclick="deleteCurrentPhoto()">🗑️ 删除</button>
+                <button class="btn btn-primary" onclick="closeModal('viewPhotoModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改密码弹窗 -->
+    <div class="modal" id="changePasswordModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="changePasswordTitle">🔑 修改密码</h3>
+                <button class="modal-close" onclick="closeModal('changePasswordModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="changePasswordUserId">
+                <div class="form-group" style="margin-bottom:16px;" id="currentPasswordGroup">
+                    <label>当前密码</label>
+                    <input type="password" id="currentPassword" placeholder="请输入当前密码">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>新密码 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="password" id="newPassword2" placeholder="请输入新密码（至少 6 位）">
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>确认密码 <span style="color:#ff4d4f;">*</span></label>
+                    <input type="password" id="confirmPassword" placeholder="请再次输入新密码">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('changePasswordModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveNewPassword()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知 -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 全局数据
+        let projects = [];
+        let users = [];
+        let currentUser = null;
+        let currentProjectId = null;
+        let editingAreaId = null;
+        let editingItemId = null;
+        let editingUserId = null;
+        let currentPhotoId = null;
+        let selectedPhotoFile = null;
+
+        // 初始化
+        window.onload = function() {
+            loadUsers();
+            loadProjects();
+            checkLogin();
+        };
+
+        // ========== 用户认证 ==========
+        function loadUsers() {
+            const saved = localStorage.getItem('ps_users');
+            if (saved) {
+                users = JSON.parse(saved);
+            } else {
+                users = [{
+                    id: 1,
+                    username: 'admin',
+                    password: 'admin123',
+                    role: 'admin',
+                    createDate: new Date().toISOString().split('T')[0],
+                    permissions: {
+                        viewAllProjects: true,
+                        searchAllProjects: true,
+                        exportProjects: true
+                    }
+                }];
+                saveUsers();
+            }
+        }
+
+        function saveUsers() {
+            localStorage.setItem('ps_users', JSON.stringify(users));
+        }
+
+        function checkLogin() {
+            const saved = localStorage.getItem('ps_currentUser');
+            if (saved) {
+                currentUser = JSON.parse(saved);
+                showMainApp();
+            } else {
+                document.getElementById('loginPage').style.display = 'flex';
+                document.getElementById('mainApp').style.display = 'none';
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const user = users.find(u => u.username === username && u.password === password);
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('ps_currentUser', JSON.stringify(user));
+                showMainApp();
+                notify('✅ 登录成功！');
+            } else {
+                notify('❌ 用户名或密码错误', true);
+            }
+        });
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('ps_currentUser');
+            location.reload();
+        }
+
+        function showMainApp() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('currentUserName').textContent = currentUser.username;
+            document.getElementById('currentUserRole').textContent = currentUser.role === 'admin' ? '管理员' : '用户';
+            document.getElementById('currentUserRole').className = 'role-tag ' + (currentUser.role === 'admin' ? 'role-admin' : 'role-user');
+            
+            if (currentUser.role === 'admin') {
+                document.getElementById('userManagementMenuItem').style.display = 'block';
+                document.getElementById('exportAllBtn').style.display = 'inline-flex';
+                document.getElementById('projectListTitle').textContent = '📁 项目列表';
+            } else {
+                document.getElementById('userManagementMenuItem').style.display = 'none';
+                if (canExportProjects()) {
+                    document.getElementById('exportAllBtn').style.display = 'inline-flex';
+                } else {
+                    document.getElementById('exportAllBtn').style.display = 'none';
+                }
+                document.getElementById('projectListTitle').textContent = canViewAllProjects() ? '📁 项目列表' : '📁 我的项目';
+            }
+            
+            renderProjectList();
+        }
+
+        function toggleUserMenu() {
+            const menu = document.getElementById('userMenu');
+            menu.classList.toggle('show');
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.user-menu')) {
+                document.getElementById('userMenu').classList.remove('show');
+            }
+        });
+
+        // ========== 权限判断 ==========
+        function canViewAllProjects() {
+            return currentUser.role === 'admin' || (currentUser.permissions && currentUser.permissions.viewAllProjects);
+        }
+
+        function canSearchAllProjects() {
+            return currentUser.role === 'admin' || (currentUser.permissions && currentUser.permissions.searchAllProjects);
+        }
+
+        function canExportProjects() {
+            return currentUser.role === 'admin' || (currentUser.permissions && currentUser.permissions.exportProjects);
+        }
+
+        function canDeleteProject(project) {
+            return currentUser.role === 'admin' || project.createdBy === currentUser.username;
+        }
+
+        // ========== 项目管理 ==========
+        function loadProjects() {
+            const saved = localStorage.getItem('ps_projects');
+            if (saved) projects = JSON.parse(saved);
+        }
+
+        function saveProjects() {
+            localStorage.setItem('ps_projects', JSON.stringify(projects));
+        }
+
+        function renderProjectList() {
+            const tbody = document.getElementById('projectTableBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            let filteredProjects = projects;
+            if (!canViewAllProjects()) {
+                filteredProjects = projects.filter(p => p.createdBy === currentUser.username);
+            }
+            
+            if (filteredProjects.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            tbody.innerHTML = filteredProjects.map(p => {
+                const areaCount = p.areas ? p.areas.length : 0;
+                const total = calculateProjectTotal(p);
+                const canDelete = canDeleteProject(p);
+                return `
+                    <tr>
+                        <td><strong>${p.projectName}</strong></td>
+                        <td>${p.customerName || '-'}</td>
+                        <td>${p.customerPhone || '-'}</td>
+                        <td>${p.createdBy || '-'}</td>
+                        <td>${areaCount}个</td>
+                        <td><strong style="color:#1890ff;">¥${total.toFixed(2)}</strong></td>
+                        <td>${p.createDate || '-'}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="openProject(${p.id})">👁️ 查看</button>
+                            <button class="btn btn-secondary btn-sm" onclick="editProject(${p.id})">✏️ 编辑</button>
+                            ${canDelete ? `<button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id})">🗑️ 删除</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function calculateProjectTotal(project) {
+            if (!project.areas) return 0;
+            return project.areas.reduce((sum, area) => {
+                if (!area.items) return sum;
+                return sum + area.items.reduce((s, item) => s + (item.amount || 0), 0);
+            }, 0);
+        }
+
+        function showProjectModal() {
+            document.getElementById('projectModalTitle').textContent = '➕ 新建项目';
+            document.getElementById('modalProjectName').value = '';
+            document.getElementById('modalCustomerName').value = '';
+            document.getElementById('modalCustomerPhone').value = '';
+            document.getElementById('modalAddress').value = '';
+            document.getElementById('modalSales').value = '';
+            delete document.getElementById('projectModal').dataset.editId;
+            document.getElementById('projectModal').classList.add('show');
+        }
+
+        function handleProjectSubmit() {
+            if (document.getElementById('projectModal').dataset.editId) {
+                saveProjectEdit();
+            } else {
+                createProject();
+            }
+        }
+
+        function createProject() {
+            const projectName = document.getElementById('modalProjectName').value.trim();
+            const customerName = document.getElementById('modalCustomerName').value.trim();
+            
+            if (!projectName || !customerName) {
+                notify('❌ 请填写项目名称和客户姓名', true);
+                return;
+            }
+            
+            const project = {
+                id: Date.now(),
+                projectName: projectName,
+                customerName: customerName,
+                customerPhone: document.getElementById('modalCustomerPhone').value.trim(),
+                address: document.getElementById('modalAddress').value.trim(),
+                sales: document.getElementById('modalSales').value.trim(),
+                designer: document.getElementById('modalDesigner').value.trim(),
+                installer: document.getElementById('modalInstaller').value.trim(),
+                remark: '',
+                photos: [],
+                createdBy: currentUser.username,
+                createDate: new Date().toISOString().split('T')[0],
+                createdAt: new Date().toISOString(),
+                areas: []
+            };
+            
+            projects.push(project);
+            saveProjects();
+            renderProjectList();
+            closeModal('projectModal');
+            notify('✅ 项目创建成功！');
+        }
+
+        function editProject(id) {
+            const project = projects.find(p => p.id === id);
+            if (!project) return;
+            
+            if (!canViewAllProjects() && project.createdBy !== currentUser.username) {
+                notify('❌ 无权编辑他人项目', true);
+                return;
+            }
+            
+            document.getElementById('projectModalTitle').textContent = '✏️ 编辑项目';
+            document.getElementById('modalProjectName').value = project.projectName || '';
+            document.getElementById('modalCustomerName').value = project.customerName || '';
+            document.getElementById('modalCustomerPhone').value = project.customerPhone || '';
+            document.getElementById('modalAddress').value = project.address || '';
+            document.getElementById('modalSales').value = project.sales || '';
+            document.getElementById('projectModal').dataset.editId = id;
+            document.getElementById('projectModal').classList.add('show');
+        }
+
+        function saveProjectEdit() {
+            const id = parseInt(document.getElementById('projectModal').dataset.editId);
+            const project = projects.find(p => p.id === id);
+            if (!project) return;
+            
+            if (!canViewAllProjects() && project.createdBy !== currentUser.username) {
+                notify('❌ 无权编辑他人项目', true);
+                return;
+            }
+            
+            project.projectName = document.getElementById('modalProjectName').value.trim();
+            project.customerName = document.getElementById('modalCustomerName').value.trim();
+            project.customerPhone = document.getElementById('modalCustomerPhone').value.trim();
+            project.address = document.getElementById('modalAddress').value.trim();
+            project.sales = document.getElementById('modalSales').value.trim();
+            
+            saveProjects();
+            renderProjectList();
+            if (currentProjectId === id) {
+                openProject(id);
+            }
+            closeModal('projectModal');
+            delete document.getElementById('projectModal').dataset.editId;
+            notify('✅ 项目更新成功！');
+        }
+
+        function deleteProject(id) {
+            const project = projects.find(p => p.id === id);
+            if (project && !canDeleteProject(project)) {
+                notify('❌ 仅管理员可以删除他人项目', true);
+                return;
+            }
+            
+            if (!confirm('确认删除该项目？此操作不可恢复！')) return;
+            projects = projects.filter(p => p.id !== id);
+            saveProjects();
+            renderProjectList();
+            notify('🗑️ 项目已删除');
+        }
+
+        function searchProjects() {
+            const keyword = document.getElementById('projectSearch').value.toLowerCase();
+            if (!keyword) {
+                renderProjectList();
+                return;
+            }
+            
+            let filtered = projects.filter(p => 
+                p.projectName.toLowerCase().includes(keyword) ||
+                (p.customerName && p.customerName.toLowerCase().includes(keyword))
+            );
+            
+            if (!canSearchAllProjects()) {
+                filtered = filtered.filter(p => p.createdBy === currentUser.username);
+            }
+            
+            const tbody = document.getElementById('projectTableBody');
+            tbody.innerHTML = filtered.map(p => {
+                const areaCount = p.areas ? p.areas.length : 0;
+                const total = calculateProjectTotal(p);
+                const canDelete = canDeleteProject(p);
+                return `
+                    <tr>
+                        <td><strong>${p.projectName}</strong></td>
+                        <td>${p.customerName || '-'}</td>
+                        <td>${p.customerPhone || '-'}</td>
+                        <td>${p.createdBy || '-'}</td>
+                        <td>${areaCount}个</td>
+                        <td><strong style="color:#1890ff;">¥${total.toFixed(2)}</strong></td>
+                        <td>${p.createDate || '-'}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="openProject(${p.id})">👁️ 查看</button>
+                            <button class="btn btn-secondary btn-sm" onclick="editProject(${p.id})">✏️ 编辑</button>
+                            ${canDelete ? `<button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id})">🗑️ 删除</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function clearSearch() {
+            document.getElementById('projectSearch').value = '';
+            renderProjectList();
+        }
+
+        function exportAllProjects() {
+            if (!canExportProjects()) {
+                notify('❌ 无权限导出', true);
+                return;
+            }
+            
+            const data = [];
+            projects.forEach(p => {
+                data.push({
+                    '项目名称': p.projectName,
+                    '客户姓名': p.customerName,
+                    '客户电话': p.customerPhone || '',
+                    '销售': p.sales || '',
+                    '总金额': calculateProjectTotal(p),
+                    '创建日期': p.createDate || ''
+                });
+            });
+            
+            if (data.length === 0) {
+                notify('❌ 暂无数据可导出', true);
+                return;
+            }
+            
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '项目列表');
+            
+            const fileName = '全部项目_' + new Date().toISOString().split('T')[0] + '.xlsx';
+            XLSX.writeFile(wb, fileName);
+            
+            notify('✅ 导出成功！共 ' + data.length + ' 个项目');
+        }
+
+        // ========== 项目详情 ==========
+        function openProject(id) {
+            const project = projects.find(p => p.id === id);
+            if (!project) return;
+            
+            if (!canViewAllProjects() && project.createdBy !== currentUser.username) {
+                notify('❌ 无权查看他人项目', true);
+                return;
+            }
+            
+            currentProjectId = id;
+            document.getElementById('projectListCard').style.display = 'none';
+            document.getElementById('projectDetailCard').style.display = 'block';
+            document.getElementById('projectDetailTitle').textContent = '📋 项目详情：' + project.projectName;
+            
+            document.getElementById('projectName').value = project.projectName || '';
+            document.getElementById('customerName').value = project.customerName || '';
+            document.getElementById('customerPhone').value = project.customerPhone || '';
+            document.getElementById('address').value = project.address || '';
+            document.getElementById('sales').value = project.sales || '';
+            document.getElementById('designer').value = project.designer || '';
+            document.getElementById('installer').value = project.installer || '';
+            document.getElementById('createDate').value = project.createDate || '';
+            document.getElementById('projectRemark').value = project.remark || '';
+            
+            renderAreas();
+            renderPhotos();
+            updateProjectTotal();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function backToList() {
+            document.getElementById('projectListCard').style.display = 'block';
+            document.getElementById('projectDetailCard').style.display = 'none';
+            currentProjectId = null;
+        }
+
+        function saveProject() {
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project) return;
+            
+            if (!canViewAllProjects() && project.createdBy !== currentUser.username) {
+                notify('❌ 无权保存他人项目', true);
+                return;
+            }
+            
+            project.projectName = document.getElementById('projectName').value.trim();
+            project.customerName = document.getElementById('customerName').value.trim();
+            project.customerPhone = document.getElementById('customerPhone').value.trim();
+            project.address = document.getElementById('address').value.trim();
+            project.sales = document.getElementById('sales').value.trim();
+            project.designer = document.getElementById('designer').value.trim();
+            project.installer = document.getElementById('installer').value.trim();
+            project.createDate = document.getElementById('createDate').value;
+            project.remark = document.getElementById('projectRemark').value.trim();
+            // 照片数据已经在 renderPhotos 中保存
+            
+            saveProjects();
+            renderProjectList();
+            notify('✅ 项目保存成功！');
+        }
+
+        function exportProject() {
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project) return;
+            
+            if (!canViewAllProjects() && project.createdBy !== currentUser.username) {
+                notify('❌ 无权导出他人项目', true);
+                return;
+            }
+            
+            const data = [];
+            if (project.areas) {
+                project.areas.forEach(area => {
+                    if (area.items) {
+                        area.items.forEach(item => {
+                            data.push({
+                                '区域': area.areaName,
+                                '类目': item.category || '材料',
+                                '项目名称': item.itemName,
+                                '数量': item.quantity,
+                                '单位': item.unit,
+                                '单价': item.price,
+                                '金额': item.amount
+                            });
+                        });
+                    }
+                });
+            }
+            
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '收费项目明细');
+            
+            const fileName = project.projectName + '_' + new Date().toISOString().split('T')[0] + '.xlsx';
+            XLSX.writeFile(wb, fileName);
+            
+            notify('✅ 导出成功！');
+        }
+
+        // ========== 区域管理 ==========
+        function renderAreas() {
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project) return;
+            
+            const container = document.getElementById('areasContainer');
+            if (!project.areas || project.areas.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i>🏠</i><p>暂无区域，请添加区域</p><button class="btn btn-success" onclick="addArea()">➕ 添加区域</button></div>';
+                return;
+            }
+            
+            container.innerHTML = project.areas.map((area, index) => {
+                const subtotal = area.items ? area.items.reduce((s, item) => s + (item.amount || 0), 0) : 0;
+                const materialArea = calculateMaterialArea(area);
+                
+                return `
+                    <div class="area-card" data-area-id="${area.id}">
+                        <div class="area-header">
+                            <div class="area-title">🏠 ${area.areaName}</div>
+                            <div class="area-actions">
+                                <button class="btn btn-secondary btn-sm" onclick="editArea(${area.id})">✏️ 编辑</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteArea(${area.id})">🗑️ 删除</button>
+                            </div>
+                        </div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>项目名称</th>
+                                    <th>类目</th>
+                                    <th>数量</th>
+                                    <th>单位</th>
+                                    <th>单价</th>
+                                    <th>金额</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${area.items && area.items.length > 0 ? area.items.map(item => `
+                                    <tr>
+                                        <td>${item.itemName}</td>
+                                        <td><span class="category-tag ${item.category || '材料'}">${item.category || '材料'}</span></td>
+                                        <td>${item.quantity}</td>
+                                        <td><span class="unit-tag">${item.unit}</span></td>
+                                        <td>¥${item.price.toFixed(2)}</td>
+                                        <td><strong>¥${item.amount.toFixed(2)}</strong></td>
+                                        <td>
+                                            <button class="btn btn-primary btn-sm" onclick="editItem(${area.id}, ${item.id})">✏️ 编辑</button>
+                                            <button class="btn btn-danger btn-sm" onclick="deleteItemDirect(${area.id}, ${item.id})">🗑️</button>
+                                        </td>
+                                    </tr>
+                                `).join('') : '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">暂无收费项目</td></tr>'}
+                            </tbody>
+                        </table>
+                        <div style="margin-top:16px;">
+                            <button class="btn btn-success btn-sm" onclick="showItemModal(${area.id})">➕ 添加收费项目</button>
+                        </div>
+                        ${materialArea > 0 ? `<div class="material-area">材料面积：${materialArea}㎡</div>` : ''}
+                        <div class="area-subtotal">
+                            <span class="area-subtotal-label">区域小计：</span>
+                            <span class="area-subtotal-value">¥${subtotal.toFixed(2)}</span>
+                        </div>
+                        <div class="add-area-btn-container">
+                            <button class="btn btn-success" onclick="addArea()">➕ 添加区域</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function calculateMaterialArea(area) {
+            if (!area.items) return 0;
+            return area.items
+                .filter(item => (item.category || '材料') === '材料' && item.unit === '㎡')
+                .reduce((sum, item) => sum + (item.quantity || 0), 0);
+        }
+
+        function addArea() {
+            editingAreaId = null;
+            document.getElementById('areaModalTitle').textContent = '🏠 添加区域';
+            document.getElementById('modalAreaName').value = '';
+            document.getElementById('areaModal').classList.add('show');
+        }
+
+        function editArea(id) {
+            const project = projects.find(p => p.id === currentProjectId);
+            const area = project.areas.find(a => a.id === id);
+            if (!area) return;
+            
+            editingAreaId = id;
+            document.getElementById('areaModalTitle').textContent = '✏️ 编辑区域';
+            document.getElementById('modalAreaName').value = area.areaName || '';
+            document.getElementById('areaModal').classList.add('show');
+        }
+
+        function saveArea() {
+            const areaName = document.getElementById('modalAreaName').value.trim();
+            if (!areaName) {
+                notify('❌ 请输入区域名称', true);
+                return;
+            }
+            
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project) return;
+            
+            if (editingAreaId) {
+                const area = project.areas.find(a => a.id === editingAreaId);
+                if (area) {
+                    area.areaName = areaName;
+                }
+            } else {
+                project.areas.push({
+                    id: Date.now(),
+                    areaName: areaName,
+                    items: []
+                });
+            }
+            
+            saveProjects();
+            renderAreas();
+            updateProjectTotal();
+            closeModal('areaModal');
+            notify('✅ 区域保存成功！');
+        }
+
+        function deleteArea(id) {
+            if (!confirm('确认删除该区域？该区域下的所有收费项目也将被删除！')) return;
+            
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project) return;
+            
+            project.areas = project.areas.filter(a => a.id !== id);
+            saveProjects();
+            renderAreas();
+            updateProjectTotal();
+            notify('🗑️ 区域已删除');
+        }
+
+        // ========== 收费项目管理 ==========
+        function showItemModal(areaId, itemId = null) {
+            editingItemId = itemId;
+            document.getElementById('modalAreaId').value = areaId;
+            
+            if (itemId) {
+                const project = projects.find(p => p.id === currentProjectId);
+                const area = project.areas.find(a => a.id === areaId);
+                const item = area.items.find(i => i.id === itemId);
+                
+                document.getElementById('itemModalTitle').textContent = '📝 编辑收费项目';
+                document.getElementById('modalItemName').value = item.itemName || '';
+                document.getElementById('modalCategory').value = item.category || '材料';
+                document.getElementById('modalQuantity').value = item.quantity || 0;
+                document.getElementById('modalUnit').value = item.unit || '㎡';
+                document.getElementById('modalPrice').value = item.price || 0;
+                document.getElementById('deleteItemBtn').style.display = 'inline-flex';
+            } else {
+                document.getElementById('itemModalTitle').textContent = '📝 添加收费项目';
+                document.getElementById('modalItemName').value = '';
+                document.getElementById('modalCategory').value = '材料';
+                document.getElementById('modalQuantity').value = '';
+                document.getElementById('modalUnit').value = '㎡';
+                document.getElementById('modalPrice').value = '';
+                document.getElementById('deleteItemBtn').style.display = 'none';
+            }
+            
+            calcModalAmount();
+            document.getElementById('itemModal').classList.add('show');
+        }
+
+        function editItem(areaId, itemId) {
+            showItemModal(areaId, itemId);
+        }
+
+        function deleteItemDirect(areaId, itemId) {
+            if (!confirm('确认删除该收费项目？')) return;
+            
+            const project = projects.find(p => p.id === currentProjectId);
+            const area = project.areas.find(a => a.id === areaId);
+            area.items = area.items.filter(i => i.id !== itemId);
+            
+            saveProjects();
+            renderAreas();
+            updateProjectTotal();
+            notify('🗑️ 项目已删除');
+        }
+
+        function deleteItem() {
+            const areaId = parseInt(document.getElementById('modalAreaId').value);
+            const itemId = parseInt(editingItemId);
+            
+            if (!areaId || !itemId) return;
+            
+            const project = projects.find(p => p.id === currentProjectId);
+            const area = project.areas.find(a => a.id === areaId);
+            area.items = area.items.filter(i => i.id !== itemId);
+            
+            saveProjects();
+            renderAreas();
+            updateProjectTotal();
+            closeModal('itemModal');
+            notify('🗑️ 项目已删除');
+        }
+
+        function saveItem() {
+            const areaId = parseInt(document.getElementById('modalAreaId').value);
+            const itemName = document.getElementById('modalItemName').value.trim();
+            const category = document.getElementById('modalCategory').value;
+            const quantity = parseFloat(document.getElementById('modalQuantity').value) || 0;
+            const unit = document.getElementById('modalUnit').value;
+            const price = parseFloat(document.getElementById('modalPrice').value) || 0;
+            
+            if (!itemName) {
+                notify('❌ 请输入项目名称', true);
+                return;
+            }
+            
+            const project = projects.find(p => p.id === currentProjectId);
+            const area = project.areas.find(a => a.id === areaId);
+            
+            const amount = quantity * price;
+            
+            if (editingItemId) {
+                const item = area.items.find(i => i.id === editingItemId);
+                if (item) {
+                    item.itemName = itemName;
+                    item.category = category;
+                    item.quantity = quantity;
+                    item.unit = unit;
+                    item.price = price;
+                    item.amount = amount;
+                }
+            } else {
+                area.items.push({
+                    id: Date.now(),
+                    itemName: itemName,
+                    category: category,
+                    quantity: quantity,
+                    unit: unit,
+                    price: price,
+                    amount: amount
+                });
+            }
+            
+            saveProjects();
+            renderAreas();
+            updateProjectTotal();
+            closeModal('itemModal');
+            notify('✅ 项目保存成功！');
+        }
+
+        function calcModalAmount() {
+            const quantity = parseFloat(document.getElementById('modalQuantity').value) || 0;
+            const price = parseFloat(document.getElementById('modalPrice').value) || 0;
+            const amount = quantity * price;
+            document.getElementById('modalAmount').textContent = '¥' + amount.toFixed(2);
+        }
+
+        function updateProjectTotal() {
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project) return;
+            
+            const total = calculateProjectTotal(project);
+            document.getElementById('projectTotal').textContent = '¥' + total.toFixed(2);
+        }
+
+        // ========== 照片管理 ==========
+        function showUploadPhotoModal() {
+            selectedPhotoFile = null;
+            document.getElementById('photoFileInput').value = '';
+            document.getElementById('photoPreviewGroup').style.display = 'none';
+            document.getElementById('photoPreview').src = '';
+            document.getElementById('photoFileInfo').textContent = '';
+            document.getElementById('photoDescription').value = '';
+            document.getElementById('uploadPhotoModal').classList.add('show');
+        }
+
+        function handlePhotoSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            processPhotoFile(file);
+        }
+
+        function processPhotoFile(file) {
+            if (!file.type.match('image.*')) {
+                notify('❌ 请选择图片文件', true);
+                return;
+            }
+            
+            if (file.size > 5 * 1024 * 1024) {
+                notify('❌ 照片大小不能超过 5MB', true);
+                return;
+            }
+            
+            selectedPhotoFile = file;
+            
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('photoPreview').src = e.target.result;
+                document.getElementById('photoPreviewGroup').style.display = 'block';
+                document.getElementById('photoFileInfo').textContent = `文件大小：${(file.size / 1024).toFixed(1)} KB`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 拖拽上传支持
+        const dropZone = document.getElementById('photoDropZone');
+        dropZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '#1890ff';
+            this.style.background = '#e6f7ff';
+        });
+        dropZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '#d9d9d9';
+            this.style.background = '';
+        });
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '#d9d9d9';
+            this.style.background = '';
+            
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                processPhotoFile(file);
+            }
+        });
+
+        function compressPhoto(file, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    // 压缩到最大宽度 1200px
+                    const maxWidth = 1200;
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    if (width > maxWidth) {
+                        height = Math.round(height * maxWidth / width);
+                        width = maxWidth;
+                    }
+                    
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    // 压缩质量，如果原图超过 1MB，压缩到 0.5 质量
+                    let quality = file.size > 1024 * 1024 ? 0.5 : 0.7;
+                    const compressed = canvas.toDataURL('image/jpeg', quality);
+                    
+                    callback(compressed);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function uploadPhoto() {
+            if (!selectedPhotoFile) {
+                notify('❌ 请选择照片', true);
+                return;
+            }
+            
+            const description = document.getElementById('photoDescription').value.trim();
+            
+            // 压缩照片
+            compressPhoto(selectedPhotoFile, function(compressedData) {
+                const project = projects.find(p => p.id === currentProjectId);
+                if (!project) return;
+                
+                if (!project.photos) {
+                    project.photos = [];
+                }
+                
+                const photo = {
+                    id: Date.now(),
+                    fileName: selectedPhotoFile.name,
+                    uploadDate: new Date().toLocaleString('zh-CN'),
+                    description: description,
+                    fileSize: selectedPhotoFile.size,
+                    data: compressedData
+                };
+                
+                project.photos.push(photo);
+                saveProjects();
+                renderPhotos();
+                closeModal('uploadPhotoModal');
+                notify('✅ 照片上传成功！');
+            });
+        }
+
+        function renderPhotos() {
+            const project = projects.find(p => p.id === currentProjectId);
+            const grid = document.getElementById('photoGrid');
+            
+            if (!project || !project.photos || project.photos.length === 0) {
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#999; padding:40px;">暂无照片</div>';
+                return;
+            }
+            
+            grid.innerHTML = project.photos.map(photo => `
+                <div class="photo-item" style="background:white; border:1px solid #e8e8e8; border-radius:8px; overflow:hidden; transition:all 0.3s;">
+                    <img src="${photo.data}" onclick="viewPhoto(${photo.id})" style="width:100%; height:150px; object-fit:cover; cursor:pointer;">
+                    <div style="padding:12px;">
+                        <div style="font-size:12px; color:#999;">${photo.uploadDate}</div>
+                        ${photo.description ? `<div style="font-size:13px; color:#333; margin-top:4px;">${photo.description}</div>` : ''}
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <button class="btn btn-primary btn-sm" onclick="viewPhoto(${photo.id})" style="flex:1;">👁️ 查看</button>
+                            <button class="btn btn-danger btn-sm" onclick="deletePhoto(${photo.id})">🗑️</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function viewPhoto(photoId) {
+            const project = projects.find(p => p.id === currentProjectId);
+            const photo = project.photos.find(p => p.id === photoId);
+            if (!photo) return;
+            
+            currentPhotoId = photoId;
+            document.getElementById('viewPhotoImage').src = photo.data;
+            document.getElementById('viewPhotoDate').textContent = photo.uploadDate;
+            
+            const descGroup = document.getElementById('viewPhotoDescGroup');
+            if (photo.description) {
+                descGroup.style.display = 'block';
+                document.getElementById('viewPhotoDesc').textContent = photo.description;
+            } else {
+                descGroup.style.display = 'none';
+            }
+            
+            document.getElementById('viewPhotoModal').classList.add('show');
+        }
+
+        function deletePhoto(photoId) {
+            if (!confirm('确认删除该照片？')) return;
+            
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project || !project.photos) return;
+            
+            project.photos = project.photos.filter(p => p.id !== photoId);
+            saveProjects();
+            renderPhotos();
+            notify('🗑️ 照片已删除');
+        }
+
+        function deleteCurrentPhoto() {
+            if (!currentPhotoId) return;
+            deletePhoto(currentPhotoId);
+            closeModal('viewPhotoModal');
+        }
+
+        function downloadPhoto() {
+            const project = projects.find(p => p.id === currentProjectId);
+            const photo = project.photos.find(p => p.id === currentPhotoId);
+            if (!photo) return;
+            
+            const link = document.createElement('a');
+            link.href = photo.data;
+            link.download = photo.fileName || 'photo.jpg';
+            link.click();
+            notify('⬇️ 下载已开始');
+        }
+
+        // ========== 打印/PDF 功能 ==========
+        function printProject() {
+            const project = projects.find(p => p.id === currentProjectId);
+            if (!project) {
+                notify('❌ 项目不存在', true);
+                return;
+            }
+            
+            const printDate = new Date().toLocaleString('zh-CN');
+            const companyLogo = localStorage.getItem('companyLogo') || ''; // 从 localStorage 获取 Logo
+            
+            // 生成区域明细 HTML
+            let areasHtml = '';
+            if (project.areas && project.areas.length > 0) {
+                project.areas.forEach(area => {
+                    const areaTotal = area.items ? area.items.reduce((s, item) => s + (item.amount || 0), 0) : 0;
+                    const materialArea = area.items ? area.items.filter(item => (item.category || '材料') === '材料' && item.unit === '㎡').reduce((s, item) => s + (item.quantity || 0), 0) : 0;
+                    
+                    areasHtml += `
+                        <div style="margin: 30px 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 2px solid #1890ff; padding-bottom: 10px;">
+                                <h3 style="margin: 0; color: #1890ff; font-size: 16px;">🏠 ${area.areaName}</h3>
+                                <span style="color: #1890ff; font-weight: bold; font-size: 16px;">小计：¥${areaTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</span>
+                            </div>
+                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+                                <thead>
+                                    <tr style="background: #f5f5f5;">
+                                        <th style="border: 1px solid #ddd; padding: 10px; text-align: left;">项目名称</th>
+                                        <th style="border: 1px solid #ddd; padding: 10px; text-align: left;">类目</th>
+                                        <th style="border: 1px solid #ddd; padding: 10px; text-align: left;">数量</th>
+                                        <th style="border: 1px solid #ddd; padding: 10px; text-align: left;">单位</th>
+                                        <th style="border: 1px solid #ddd; padding: 10px; text-align: left;">单价</th>
+                                        <th style="border: 1px solid #ddd; padding: 10px; text-align: right;">金额</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    if (area.items && area.items.length > 0) {
+                        area.items.forEach(item => {
+                            const categoryColor = (item.category || '材料') === '材料' ? '#1890ff' : '#52c41a';
+                            areasHtml += `
+                                <tr>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">${item.itemName}</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;"><span style="color: ${categoryColor}; font-weight: bold;">${item.category || '材料'}</span></td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">${item.quantity}</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">${item.unit}</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">¥${item.price.toFixed(2)}</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">¥${item.amount.toFixed(2)}</td>
+                                </tr>
+                            `;
+                        });
+                    }
+                    
+                    areasHtml += `
+                                </tbody>
+                            </table>
+                    `;
+                    
+                    if (materialArea > 0) {
+                        areasHtml += `<div style="text-align: right; color: #1890ff; margin: 10px 0; font-weight: bold;">材料面积：${materialArea}㎡</div>`;
+                    }
+                    
+                    areasHtml += `</div>`;
+                });
+            }
+            
+            const projectTotal = calculateProjectTotal(project);
+            
+            const printContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>项目详情：${project.projectName}</title>
+                    <style>
+                        @page {
+                            size: A4;
+                            margin: 2cm;
+                            @bottom-center {
+                                content: "第 " counter(page) " 页";
+                                font-size: 12px;
+                                color: #666;
+                            }
+                        }
+                        body {
+                            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+                            color: #333;
+                            line-height: 1.6;
+                        }
+                        .cover-page {
+                            text-align: center;
+                            page-break-after: always;
+                            padding-bottom: 2cm;
+                        }
+                        .cover-page h1 {
+                            font-size: 24px;
+                            color: #1890ff;
+                            margin: 20px 0 40px 0;
+                        }
+                        .cover-page h2 {
+                            font-size: 18px;
+                            color: #333;
+                            margin-bottom: 60px;
+                        }
+                        .cover-info {
+                            text-align: left;
+                            max-width: 500px;
+                            margin: 0 auto;
+                            font-size: 14px;
+                            line-height: 2;
+                        }
+                        .cover-info strong {
+                            display: inline-block;
+                            width: 100px;
+                            color: #666;
+                        }
+                        .divider {
+                            border-top: 2px solid #1890ff;
+                            margin: 30px 0;
+                        }
+                        h2.section-title {
+                            font-size: 18px;
+                            color: #333;
+                            border-bottom: 2px solid #1890ff;
+                            padding-bottom: 10px;
+                            margin-bottom: 20px;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                        }
+                        th, td {
+                            border: 1px solid #ddd;
+                            padding: 10px;
+                        }
+                        th {
+                            background-color: #f5f5f5;
+                            font-weight: bold;
+                        }
+                        .total-section {
+                            text-align: right;
+                            margin-top: 30px;
+                            padding-top: 20px;
+                            border-top: 2px solid #1890ff;
+                        }
+                        .total-amount {
+                            font-size: 24px;
+                            font-weight: bold;
+                            color: #1890ff;
+                        }
+                        @media print {
+                            body {
+                                -webkit-print-color-adjust: exact;
+                                print-color-adjust: exact;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <!-- 封面 -->
+                    <div class="cover-page">
+                        ${companyLogo ? `<img src="${companyLogo}" alt="公司 Logo" style="max-width: 300px; max-height: 120px; margin: 0 auto 20px auto; display: block;">` : ''}
+                        <h1 style="margin: 20px 0 30px 0;">保丽建材费用清单</h1>
+                        
+                        <div class="divider"></div>
+                        
+                        <div class="cover-info">
+                            <p><strong>项目名称：</strong>${project.projectName}</p>
+                            <p><strong>客户姓名：</strong>${project.customerName || ''}</p>
+                            <p><strong>客户电话：</strong>${project.customerPhone || ''}</p>
+                            <p><strong>项目地址：</strong>${project.address || ''}</p>
+                            <br>
+                            <p><strong>销售人员：</strong>${project.sales || ''}</p>
+                            <p><strong>设计师：</strong>${project.designer || ''}</p>
+                            <p><strong>安装老师：</strong>${project.installer || ''}</p>
+                            <br>
+                            <p><strong>创建日期：</strong>${project.createDate || ''}</p>
+                            <p><strong>打印日期：</strong>${printDate}</p>
+                        </div>
+                        
+                        <div class="divider"></div>
+                    </div>
+                    
+                    <!-- 区域明细 -->
+                    <div style="page-break-before: always; padding-top: 1cm;">
+                        <h2 class="section-title">区域明细</h2>
+                        
+                        ${areasHtml}
+                        
+                        <!-- 费用汇总 -->
+                        <div class="total-section">
+                            <div style="font-size: 16px; color: #666; margin-bottom: 10px;">费用汇总</div>
+                            <div class="total-amount">项目总计：¥${projectTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</div>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            // 打开打印窗口
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            
+            // 等待内容加载后打印
+            setTimeout(() => {
+                printWindow.print();
+            }, 500);
+            
+            notify('🖨️ 打印窗口已打开');
+        }
+
+        // ========== 用户管理 ==========
+        function showUserManagement() {
+            if (currentUser.role !== 'admin') {
+                notify('❌ 仅管理员可访问', true);
+                return;
+            }
+            
+            document.getElementById('projectListCard').style.display = 'none';
+            document.getElementById('projectDetailCard').style.display = 'none';
+            document.getElementById('userManagementCard').style.display = 'block';
+            renderUserList();
+            renderLogoDisplay();
+        }
+        
+        // Logo 显示管理
+        function renderLogoDisplay() {
+            const logoDisplay = document.getElementById('logoDisplay');
+            const currentLogo = localStorage.getItem('companyLogo');
+            if (currentLogo) {
+                logoDisplay.style.display = 'block';
+                document.getElementById('currentLogoImg').src = currentLogo;
+            } else {
+                logoDisplay.style.display = 'none';
+            }
+        }
+        
+        // Logo 上传
+        function uploadLogo() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                if (file.size > 500 * 1024) {
+                    notify('❌ Logo 大小不能超过 500KB', true);
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const logoBase64 = e.target.result;
+                    localStorage.setItem('companyLogo', logoBase64);
+                    renderLogoDisplay();
+                    notify('✅ Logo 上传成功！打印时将显示在封面');
+                };
+                reader.readAsDataURL(file);
+            };
+            input.click();
+        }
+        
+        // 删除 Logo
+        function removeLogo() {
+            if (!confirm('确认删除 Logo？')) return;
+            localStorage.removeItem('companyLogo');
+            renderLogoDisplay();
+            notify('✅ Logo 已删除');
+        }
+
+        function renderUserList() {
+            const tbody = document.getElementById('userTableBody');
+            tbody.innerHTML = users.map(u => {
+                const permTags = [];
+                if (u.role === 'admin') {
+                    permTags.push('<span class="perm-tag">全部权限</span>');
+                } else {
+                    if (u.permissions && u.permissions.viewAllProjects) permTags.push('<span class="perm-tag">查看所有</span>');
+                    if (u.permissions && u.permissions.searchAllProjects) permTags.push('<span class="perm-tag">搜索所有</span>');
+                    if (u.permissions && u.permissions.exportProjects) permTags.push('<span class="perm-tag">导出</span>');
+                    if (permTags.length === 0) permTags.push('<span style="color:#999;font-size:12px;">仅自己的项目</span>');
+                }
+                
+                return `
+                    <tr>
+                        <td><strong>${u.username}</strong></td>
+                        <td><span class="role-tag ${u.role === 'admin' ? 'role-admin' : 'role-user'}">${u.role === 'admin' ? '管理员' : '普通用户'}</span></td>
+                        <td><div class="permission-tags">${permTags.join('')}</div></td>
+                        <td>${u.createDate || '-'}</td>
+                        <td>
+                            ${u.role === 'user' ? `<button class="btn btn-secondary btn-sm" onclick="showEditPermissionModal(${u.id})">⚙️ 权限</button>` : ''}
+                            <button class="btn btn-primary btn-sm" onclick="showChangePasswordModalForUser(${u.id})">🔑 修改密码</button>
+                            ${u.id !== currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">🗑️ 删除</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function togglePermissionOptions() {
+            const role = document.getElementById('newUserRole').value;
+            const permGroup = document.getElementById('userPermissionOptions');
+            permGroup.style.display = role === 'admin' ? 'none' : 'block';
+        }
+
+        function showAddUserModal() {
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newUserRole').value = 'user';
+            document.getElementById('permViewAll').checked = false;
+            document.getElementById('permSearchAll').checked = false;
+            document.getElementById('permExport').checked = false;
+            togglePermissionOptions();
+            document.getElementById('addUserModal').classList.add('show');
+        }
+
+        function createUser() {
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newUserRole').value;
+            
+            if (!username || !password) {
+                notify('❌ 请填写用户名和密码', true);
+                return;
+            }
+            
+            if (password.length < 6) {
+                notify('❌ 密码至少 6 位', true);
+                return;
+            }
+            
+            if (users.find(u => u.username === username)) {
+                notify('❌ 用户名已存在', true);
+                return;
+            }
+            
+            const permissions = role === 'admin' ? {
+                viewAllProjects: true,
+                searchAllProjects: true,
+                exportProjects: true
+            } : {
+                viewAllProjects: document.getElementById('permViewAll').checked,
+                searchAllProjects: document.getElementById('permSearchAll').checked,
+                exportProjects: document.getElementById('permExport').checked
+            };
+            
+            users.push({
+                id: Date.now(),
+                username: username,
+                password: password,
+                role: role,
+                createDate: new Date().toISOString().split('T')[0],
+                permissions: permissions
+            });
+            
+            saveUsers();
+            renderUserList();
+            closeModal('addUserModal');
+            notify('✅ 用户创建成功！');
+        }
+
+        function showEditPermissionModal(userId) {
+            const user = users.find(u => u.id === userId);
+            if (!user) return;
+            
+            editingUserId = userId;
+            document.getElementById('editPermissionUserId').value = user.id;
+            document.getElementById('editPermissionUsername').value = user.username;
+            document.getElementById('editPermissionRole').value = user.role === 'admin' ? '管理员' : '普通用户';
+            
+            document.getElementById('editPermViewAll').checked = user.permissions && user.permissions.viewAllProjects;
+            document.getElementById('editPermSearchAll').checked = user.permissions && user.permissions.searchAllProjects;
+            document.getElementById('editPermExport').checked = user.permissions && user.permissions.exportProjects;
+            
+            document.getElementById('editPermissionModal').classList.add('show');
+        }
+
+        function saveUserPermissions() {
+            const user = users.find(u => u.id === parseInt(document.getElementById('editPermissionUserId').value));
+            if (!user) return;
+            
+            user.permissions = {
+                viewAllProjects: document.getElementById('editPermViewAll').checked,
+                searchAllProjects: document.getElementById('editPermSearchAll').checked,
+                exportProjects: document.getElementById('editPermExport').checked
+            };
+            
+            saveUsers();
+            renderUserList();
+            closeModal('editPermissionModal');
+            notify('✅ 权限已更新！');
+        }
+
+        function deleteUser(id) {
+            if (id === currentUser.id) {
+                notify('❌ 不能删除自己', true);
+                return;
+            }
+            
+            if (!confirm('确认删除该用户？')) return;
+            
+            users = users.filter(u => u.id !== id);
+            saveUsers();
+            renderUserList();
+            notify('🗑️ 用户已删除');
+        }
+
+        // ========== 修改密码 ==========
+        function showChangePasswordModal() {
+            editingUserId = currentUser.id;
+            document.getElementById('changePasswordTitle').textContent = '🔑 修改密码';
+            document.getElementById('currentPasswordGroup').style.display = 'block';
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword2').value = '';
+            document.getElementById('confirmPassword').value = '';
+            document.getElementById('changePasswordModal').classList.add('show');
+        }
+
+        function showChangePasswordModalForUser(userId) {
+            editingUserId = userId;
+            const user = users.find(u => u.id === userId);
+            document.getElementById('changePasswordTitle').textContent = '🔑 修改密码：' + user.username;
+            document.getElementById('currentPasswordGroup').style.display = 'none';
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword2').value = '';
+            document.getElementById('confirmPassword').value = '';
+            document.getElementById('changePasswordModal').classList.add('show');
+        }
+
+        function saveNewPassword() {
+            const user = users.find(u => u.id === editingUserId);
+            if (!user) return;
+            
+            const newPassword = document.getElementById('newPassword2').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (!newPassword) {
+                notify('❌ 请输入新密码', true);
+                return;
+            }
+            
+            if (newPassword.length < 6) {
+                notify('❌ 新密码至少 6 位', true);
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                notify('❌ 两次输入的密码不一致', true);
+                return;
+            }
+            
+            if (editingUserId === currentUser.id) {
+                const currentPassword = document.getElementById('currentPassword').value;
+                if (currentPassword !== user.password) {
+                    notify('❌ 当前密码错误', true);
+                    return;
+                }
+            }
+            
+            user.password = newPassword;
+            saveUsers();
+            
+            if (editingUserId === currentUser.id) {
+                currentUser.password = newPassword;
+                localStorage.setItem('ps_currentUser', JSON.stringify(currentUser));
+            }
+            
+            closeModal('changePasswordModal');
+            notify('✅ 密码修改成功！');
+        }
+
+        // ========== 通用功能 ==========
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function notify(message, isError = false) {
+            const n = document.getElementById('notification');
+            n.textContent = message;
+            n.className = 'notification' + (isError ? ' error' : '') + ' show';
+            setTimeout(() => n.classList.remove('show'), 3000);
+        }
+
+        document.getElementById('projectModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('projectModal');
+        });
+        document.getElementById('areaModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('areaModal');
+        });
+        document.getElementById('itemModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('itemModal');
+        });
+        document.getElementById('uploadPhotoModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('uploadPhotoModal');
+        });
+        document.getElementById('viewPhotoModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('viewPhotoModal');
+        });
+        document.getElementById('addUserModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('addUserModal');
+        });
+        document.getElementById('editPermissionModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('editPermissionModal');
+        });
+        document.getElementById('changePasswordModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal('changePasswordModal');
+        });
+    </script>
+</body>
+</html>
