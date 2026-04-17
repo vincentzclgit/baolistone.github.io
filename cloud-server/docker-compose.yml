@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: baolistone-system
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    environment:
+      - PORT=3000
+      - JWT_SECRET=bailistone-secret-key-2026-change-in-production
+    networks:
+      - web
+
+networks:
+  web:
+    external: true
+    name: traefik_default
